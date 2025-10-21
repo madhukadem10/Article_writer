@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Assistant</title>
+    <script src="/static/js/app.js" type="module"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --primary-color: #4A90E2; /* Brighter blue */
+        --secondary-color: #50E3C2; /* Teal accent */
+        --accent-color: #F5A623; /* Orange for attention */
+        --background-color: #F4F7F6; /* Lighter gray */
+        --text-color: #333333; /* Darker gray for better contrast */
+        --gray-light: #E0E0E0;
+        --gray-medium: #BDBDBD;
+        --white-color: #FFFFFF;
+        --user-message-bg: var(--primary-color);
+        --agent-message-bg: #ECEFF1; /* Lighter agent messages */
+        --code-bg-color: #2d2d2d;
+        --code-text-color: #f8f8f2;
+      }
+      
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: var(--background-color);
+        color: var(--text-color);
+        line-height: 1.6;
+        padding: 0;
+        margin: 0;
+        min-height: 100vh;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .app-container {
+        width: 100vw;
+        height: 100vh;
+        max-width: 1200px;
+        max-height: 100vh;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--white-color);
+        border-radius: 18px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        padding: 24px 0;
+      }
+      
+      header {
+        text-align: center;
+        padding: 20px; /* Adjusted padding */
+        border-bottom: 1px solid var(--gray-light);
+        background-color: var(--white-color); /* Ensure header bg */
+      }
+      
+      h1 {
+        font-size: 22px; /* Slightly smaller */
+        font-weight: 600;
+        color: var(--primary-color);
+        margin-bottom: 5px; /* Reduced margin */
+      }
+      
+      .subtitle {
+        font-size: 14px;
+        color: #5F6368;
+      }
+      
+      .chat-container {
+        background-color: var(--white-color);
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+        margin-bottom: 0;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 0 32px;
+      }
+
+      #messages {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 32px 0 32px 0;
+        background-color: var(--white-color);
+        display: flex;
+        flex-direction: column;
+        scroll-behavior: smooth;
+        width: 100%;
+        align-items: center;
+      }
+      
+      #messages p, #messages div.message-block {
+        margin-bottom: 18px;
+        padding: 18px 28px;
+        border-radius: 18px;
+        max-width: 800px;
+        min-width: 320px;
+        width: 65vw;
+        word-wrap: break-word;
+        line-height: 1.7; /* Improved line height */
+        font-size: 1.1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      }
+      
+      #messages p:last-child {
+        margin-bottom: 0;
+      }
+      
+      .agent-message {
+        background-color: var(--agent-message-bg);
+        color: var(--text-color); /* Ensure agent text color contrasts with its bg */
+        align-self: flex-start;
+        border-bottom-left-radius: 4px; /* More subtle rounding */
+        animation: fadeIn 0.3s ease-out;
+        border: 1px solid #e3e3e3;
+      }
+      
+      /* Add a special style for messages that have audio */
+      .audio-enabled .agent-message {
+        border-left: 3px solid var(--secondary-color);
+        padding-left: 14px;
+      }
+      
+      /* Add a small audio icon for messages with audio */
+      .audio-icon {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        margin-right: 8px;
+        vertical-align: middle;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2334A853'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: contain;
+      }
+      
+      .user-message {
+        background-color: var(--user-message-bg);
+        color: var(--white-color);
+        align-self: flex-end;
+        margin-left: auto;
+        border-bottom-right-radius: 4px; /* More subtle rounding */
+        animation: fadeIn 0.3s ease-out;
+        border: 1px solid #3576c7;
+      }
+
+      /* Article formatting for agent output */
+      .agent-message article, .agent-message .article-output {
+        display: block;
+        background: none;
+        color: inherit;
+        font-size: 1.13rem;
+        line-height: 1.8;
+        padding: 0;
+        margin: 0;
+        max-width: 100%;
+      }
+      .agent-message h1, .agent-message h2, .agent-message h3 {
+        color: #2d3a4a;
+        margin: 1.2em 0 0.5em 0;
+        font-weight: 600;
+      }
+      .agent-message h1 { font-size: 2rem; }
+      .agent-message h2 { font-size: 1.5rem; }
+      .agent-message h3 { font-size: 1.2rem; }
+      .agent-message ul, .agent-message ol {
+        margin: 1em 0 1em 2em;
+        padding: 0 0 0 1.2em;
+      }
+      .agent-message li {
+        margin-bottom: 0.5em;
+        line-height: 1.7;
+      }
+      .agent-message p {
+        margin: 0.7em 0;
+      }
+      .agent-message blockquote {
+        border-left: 4px solid #b3c0d1;
+        margin: 1em 0;
+        padding: 0.5em 1em;
+        background: #f7fafd;
+        color: #444;
+        font-style: italic;
+      }
+      .agent-message strong {
+        color: #1a4a8a;
+        font-weight: 600;
+      }
+      .agent-message em {
+        color: #b36a00;
+      }
+      .agent-message pre {
+        background-color: var(--code-bg-color);
+        color: var(--code-text-color);
+        padding: 18px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+        font-size: 1rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        max-width: 100%;
+        margin: 1em 0;
+      }
+      .agent-message code {
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+        font-size: 0.98em;
+        background-color: rgba(0,0,0,0.07);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      #messageForm {
+        display: flex;
+        gap: 10px;
+        padding: 15px 20px; /* Adjusted padding */
+        background-color: var(--white-color); /* Ensure form bg */
+        border-top: 1px solid var(--gray-light);
+      }
+      
+      #message {
+        flex: 1;
+        padding: 12px 16px;
+        border: 1px solid var(--gray-medium);
+        border-radius: 20px; /* Slightly less rounded */
+        font-size: 15px; /* Adjusted font size */
+        outline: none;
+        transition: border-color 0.2s ease;
+      }
+      
+      #message:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.3);
+      }
+      
+      button {
+        padding: 10px 18px; /* Adjusted padding */
+        border: none;
+        border-radius: 20px; /* Slightly less rounded */
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+      }
+      
+      #sendButton {
+        background-color: var(--primary-color);
+        color: white;
+      }
+      
+      #sendButton:disabled {
+        background-color: var(--gray-medium);
+        cursor: not-allowed;
+      }
+      
+      #startAudioButton {
+        background-color: var(--secondary-color);
+        color: white;
+      }
+      
+      #startAudioButton:disabled {
+        background-color: var(--gray-medium);
+        cursor: not-allowed;
+      }
+      
+      #stopAudioButton {
+        background-color: var(--accent-color);
+        color: white;
+        display: none;
+      }
+      
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 20px; /* Add padding */
+        font-size: 13px; /* Adjusted font size */
+        color: #5F6368;
+        gap: 15px; /* Adjusted gap */
+        background-color: var(--white-color); /* Ensure status bg */
+        border-top: 1px solid var(--gray-light); /* Add border if it's at the bottom of app-container */
+      }
+      
+      .status-item {
+        display: flex;
+        align-items: center;
+      }
+      
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--gray-medium);
+        margin-right: 8px;
+      }
+      
+      .status-dot.connected {
+        background-color: var(--secondary-color);
+      }
+      
+      .status-dot.recording {
+        background-color: var(--accent-color);
+      }
+      
+      .recording-active {
+        position: relative;
+      }
+      
+      @keyframes pulse-recording {
+        0% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.5; transform: scale(1.2); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      
+      @media (max-width: 600px) {
+        body {
+          padding: 10px;
+        }
+        
+        #messages {
+          height: 350px;
+        }
+        
+        #messageForm {
+          flex-direction: column;
+        }
+        
+        button {
+          width: 100%;
+        }
+      }
+      
+      /* Add animations */
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      
+      @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+      }
+      
+      button:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      }
+      
+      button:active:not(:disabled) {
+        transform: translateY(0);
+      }
+      
+      #startAudioButton:hover:not(:disabled) {
+        animation: pulse 1s infinite;
+      }
+      
+      /* Add a typing indicator */
+      .typing-indicator {
+        display: flex;
+        padding: 12px 16px;
+        background-color: var(--gray-light);
+        border-radius: 8px;
+        width: fit-content;
+        margin-bottom: 16px;
+        align-self: flex-start;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      
+      .typing-indicator.visible {
+        opacity: 1;
+      }
+      
+      .typing-indicator span {
+        height: 8px;
+        width: 8px;
+        background-color: #70757A;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 0 2px;
+      }
+      
+      .typing-indicator span:nth-child(1) {
+        animation: bounce 1.2s infinite 0.2s;
+      }
+      
+      .typing-indicator span:nth-child(2) {
+        animation: bounce 1.2s infinite 0.4s;
+      }
+      
+      .typing-indicator span:nth-child(3) {
+        animation: bounce 1.2s infinite 0.6s;
+      }
+      
+      @keyframes bounce {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-5px); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-container"> <!-- Wrap everything in app-container -->
+      <header>
+        <h1>ADK Voice Agent</h1>
+        <p class="subtitle">Powered by Google AI</p>
+      </header>
+      
+      <div class="chat-container">
+        <div id="messages">
+          <!-- Messages will be appended here -->
+        </div>
+        <div id="typing-indicator" class="typing-indicator">
+          <span></span><span></span><span></span>
+        </div>
+        <form id="messageForm">
+          <input type="text" id="message" placeholder="Type your message..." autocomplete="off">
+          <button type="submit" id="sendButton" disabled>Send</button>
+        </form>
+      </div>
+      
+      <div class="status-indicator">
+        <div class="status-item">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="connection-status">Connecting...</span>
+        </div>
+        <div id="recording-container" style="display: none;">
+          <button id="stopAudioButton">Stop Voice</button>
+        </div>
+        <button id="startAudioButton">Enable Voice</button>
+      </div>
+    </div> <!-- Close app-container -->
+    
+    <!-- Audio Worklet Processors -->
+    <script type="module" src=\"/static/js/audio-player.js\"></script>
+    <script type="module" src=\"/static/js/audio-recorder.js\"></script>
+  </body>
+</html>
